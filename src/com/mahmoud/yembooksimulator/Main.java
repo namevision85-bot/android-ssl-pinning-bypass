@@ -19,6 +19,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -30,7 +32,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
+import java.util.zip.GZIPInputStream;
 
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
@@ -298,15 +300,41 @@ public class Main extends Activity {
         }
 
         int code = conn.getResponseCode();
-        BufferedReader reader = new BufferedReader(new InputStreamReader(
-                code >= 400 ? conn.getErrorStream() : conn.getInputStream(), StandardCharsets.UTF_8));
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = reader.readLine()) != null) sb.append(line);
-        reader.close();
+        String encoding = conn.getContentEncoding();
+        java.io.InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        String resp = readStream(is, encoding);
         conn.disconnect();
+        return resp;
+    }
 
-        return sb.toString();
+    private String readStream(java.io.InputStream is, String encoding) throws Exception {
+        if (is == null) return "";
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int len;
+        while ((len = is.read(buffer)) != -1) {
+            baos.write(buffer, 0, len);
+        }
+        byte[] data = baos.toByteArray();
+        is.close();
+
+        if (encoding != null && encoding.contains("gzip")) {
+            data = gunzip(data);
+        }
+        return new String(data, StandardCharsets.UTF_8);
+    }
+
+    private byte[] gunzip(byte[] compressed) throws Exception {
+        ByteArrayInputStream bis = new ByteArrayInputStream(compressed);
+        GZIPInputStream gis = new GZIPInputStream(bis);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int len;
+        while ((len = gis.read(buffer)) != -1) {
+            baos.write(buffer, 0, len);
+        }
+        gis.close();
+        return baos.toByteArray();
     }
 
     private String tryDecryptResponse(String text) {
@@ -334,7 +362,6 @@ public class Main extends Activity {
         if (number.isEmpty()) return "أدخل رقم هاتف للبحث";
         ensureInitialized();
 
-        // Use the exact captured request format
         StringBuilder json = new StringBuilder();
         json.append("{");
         appendJson(json, "Account_Token", "");
@@ -409,14 +436,11 @@ public class Main extends Activity {
         String plain = json.toString();
         log("طلب البحث الملتقط: " + plain.substring(0, Math.min(200, plain.length())) + "...");
 
-        // Encrypt with server public key (or default if not initialized)
         String bodyKey = serverPublicKey.equals("0") ? AES_KEY : serverPublicKey;
         String encrypted = aesEncrypt(plain, bodyKey);
 
-        // Use the EXACT captured endpoint
         String url = "https://api.tehetherhdvs-hh.space/YpDirectory/DirectoryV1.Dll/api/searchforcontactbynumber";
 
-        // Try with captured auth: bearer YEWRTjH6MT7X0kY5F9
         String[] auths = {
             "bearer:YEWRTjH6MT7X0kY5F9",
             "bearer:" + serverPublicKey,
@@ -648,13 +672,12 @@ public class Main extends Activity {
         conn.setRequestMethod("GET");
         conn.setConnectTimeout(20000);
         conn.setReadTimeout(20000);
-        BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = reader.readLine()) != null) sb.append(line);
-        reader.close();
+        conn.setRequestProperty("Accept-Encoding", "gzip");
+        String encoding = conn.getContentEncoding();
+        java.io.InputStream is = conn.getInputStream();
+        String resp = readStream(is, encoding);
         conn.disconnect();
-        return sb.toString();
+        return resp;
     }
 
     private String decryptBlob(String blob) throws Exception {
