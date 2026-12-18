@@ -159,7 +159,7 @@ public class Main extends Activity {
     private void setupSpinner() {
         String[] modes = {
             "بحث بالاسم",
-            "بحث برقم الهاتف (المسار الملتقط)",
+            "بحث برقم الهاتف (المسار الملتقط - النطاق المستخرج)",
             "سحب الإعدادات (Telegram/GitHub)",
             "فك تشفير Base64 (AES ثم XOR)",
             "اختبار تشفير (AES/XOR round-trip)",
@@ -439,7 +439,13 @@ public class Main extends Activity {
         String bodyKey = serverPublicKey.equals("0") ? AES_KEY : serverPublicKey;
         String encrypted = aesEncrypt(plain, bodyKey);
 
-        String url = "https://api.tehetherhdvs-hh.space/YpDirectory/DirectoryV1.Dll/api/searchforcontactbynumber";
+        // Use EXTRACTED domain and path from initialization
+        String base = directoryDomain.endsWith("/") ? directoryDomain.substring(0, directoryDomain.length() - 1) : directoryDomain;
+        String prefix = directoryPrefix;
+        if (!prefix.endsWith("/")) prefix += "/";
+        String url = base + "/" + prefix + searchNumberPath;
+
+        log("استخدام النطاق المستخرج: " + url);
 
         String[] auths = {
             "bearer:YEWRTjH6MT7X0kY5F9",
@@ -585,8 +591,9 @@ public class Main extends Activity {
         List<String> urls = new ArrayList<>();
         String path = "name".equals(kind) ? searchNamePath : searchNumberPath;
         String base = directoryDomain.endsWith("/") ? directoryDomain.substring(0, directoryDomain.length() - 1) : directoryDomain;
-        String prefix = directoryPrefix.startsWith("/") ? directoryPrefix.substring(1) : directoryPrefix;
-        String fullPath = base + "/" + prefix + "/" + path;
+        String prefix = directoryPrefix;
+        if (!prefix.endsWith("/")) prefix += "/";
+        String fullPath = base + "/" + prefix + path;
         urls.add(fullPath);
 
         urls.add("https://api.tehetherhdvs-hh.space/YpDirectory/DirectoryV1.Dll/api/" + path);
@@ -798,7 +805,9 @@ public class Main extends Activity {
                 }
                 if (link.has("Directory_Caller_Path")) {
                     String p = link.getString("Directory_Caller_Path");
-                    directoryPrefix = p.replace("/", "");
+                    // Keep the path as-is (with slashes), ensure it ends with /
+                    directoryPrefix = p;
+                    if (!directoryPrefix.endsWith("/")) directoryPrefix += "/";
                     log("تم استخراج Directory_Caller_Path: " + directoryPrefix);
                 }
                 if (link.has("SearchByName_Path")) {
@@ -891,7 +900,12 @@ public class Main extends Activity {
 
         String plain = json.toString();
         String encrypted = aesEncrypt(plain, serverPublicKey);
-        String url = "https://api.tehetherhdvs-hh.space/YpDirectory/DirectoryV1.Dll/api/searchforcontactbynumber";
+        
+        // Use extracted domain and path
+        String base = directoryDomain.endsWith("/") ? directoryDomain.substring(0, directoryDomain.length() - 1) : directoryDomain;
+        String prefix = directoryPrefix;
+        if (!prefix.endsWith("/")) prefix += "/";
+        String url = base + "/" + prefix + searchNumberPath;
 
         String resp = httpPost(url, encrypted, "bearer", "YEWRTjH6MT7X0kY5F9");
         String decrypted = tryDecryptResponse(resp);
