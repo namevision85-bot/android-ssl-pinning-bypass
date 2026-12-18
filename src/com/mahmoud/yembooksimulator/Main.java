@@ -37,7 +37,7 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-public class MainActivity extends AppCompatActivity {
+public class Main extends AppCompatActivity {
 
     // UI Elements
     private Spinner spinnerMode;
@@ -209,37 +209,7 @@ public class MainActivity extends AppCompatActivity {
         outputView.setText("");
         statusView.setText("جاري التنفيذ...");
 
-        new AsyncTask<Void, String, String>() {
-            @Override
-            protected String doInBackground(Void... voids) {
-                try {
-                    switch (mode) {
-                        case 0: return searchByName(input);
-                        case 1: return searchByNumber(input);
-                        case 2: return fetchConfig();
-                        case 3: return decryptBlob(input);
-                        case 4: return cryptoSelfTest();
-                        case 5: return runInitialization();
-                        case 6: return replayCapturedRequest();
-                        default: return "وضع غير معروف";
-                    }
-                } catch (Exception e) {
-                    return "خطأ: " + e.getMessage();
-                }
-            }
-
-            @Override
-            protected void onProgressUpdate(String... values) {
-                log(values[0]);
-            }
-
-            @Override
-            protected void onPostExecute(String result) {
-                btnExecute.setEnabled(true);
-                statusView.setText("اكتمل");
-                appendOutput("\n=== نتيجة ===\n" + result);
-            }
-        }.execute();
+        new TaskRunner(mode, input).execute();
     }
 
     // ==================== Crypto ====================
@@ -779,7 +749,7 @@ public class MainActivity extends AppCompatActivity {
     // ==================== UI Helpers ====================
 
     private void log(String msg) {
-        publishProgress(msg);
+        runOnUiThread(() -> appendOutput(msg));
     }
 
     private void appendOutput(String text) {
@@ -789,5 +759,47 @@ public class MainActivity extends AppCompatActivity {
             int scrollAmount = outputView.getLayout().getLineTop(outputView.getLineCount()) - outputView.getHeight();
             if (scrollAmount > 0) outputView.scrollTo(0, scrollAmount);
         });
+    }
+
+    // ==================== AsyncTask Runner ====================
+
+    private class TaskRunner extends AsyncTask<Void, String, String> {
+        private final int mode;
+        private final String input;
+
+        TaskRunner(int mode, String input) {
+            this.mode = mode;
+            this.input = input;
+        }
+
+        @Override
+        protected String doInBackground(Void... voids) {
+            try {
+                switch (mode) {
+                    case 0: return searchByName(input);
+                    case 1: return searchByNumber(input);
+                    case 2: return fetchConfig();
+                    case 3: return decryptBlob(input);
+                    case 4: return cryptoSelfTest();
+                    case 5: return runInitialization();
+                    case 6: return replayCapturedRequest();
+                    default: return "وضع غير معروف";
+                }
+            } catch (Exception e) {
+                return "خطأ: " + e.getMessage();
+            }
+        }
+
+        @Override
+        protected void onProgressUpdate(String... values) {
+            appendOutput(values[0]);
+        }
+
+        @Override
+        protected void onPostExecute(String result) {
+            btnExecute.setEnabled(true);
+            statusView.setText("اكتمل");
+            appendOutput("\n=== نتيجة ===\n" + result);
+        }
     }
 }
