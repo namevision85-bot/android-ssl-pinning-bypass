@@ -5,10 +5,14 @@ import android.os.AsyncTask;
 import android.os.Bundle;
 import android.text.method.ScrollingMovementMethod;
 import android.util.Base64;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -21,8 +25,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
+import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -67,21 +70,95 @@ public class Main extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        initViews();
+        buildUI();
         setupSpinner();
         setupClickListeners();
         log("Yembook Simulator جاهز. اختر العملية واضغط تنفيذ.");
     }
 
-    private void initViews() {
-        spinnerMode = findViewById(R.id.spinnerMode);
-        inputField = findViewById(R.id.inputField);
-        btnExecute = findViewById(R.id.btnExecute);
-        outputView = findViewById(R.id.outputView);
-        statusView = findViewById(R.id.statusView);
+    private void buildUI() {
+        // Root ScrollView
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.setFillViewport(true);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(32, 32, 32, 32);
+        root.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        scrollView.addView(root);
+
+        // Title
+        TextView title = new TextView(this);
+        title.setText("Yembook Simulator");
+        title.setTextSize(24);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, 0, 0, 32);
+        root.addView(title);
+
+        // Mode Spinner
+        TextView modeLabel = new TextView(this);
+        modeLabel.setText("اختر العملية:");
+        modeLabel.setTextSize(16);
+        modeLabel.setPadding(0, 0, 0, 8);
+        root.addView(modeLabel);
+
+        spinnerMode = new Spinner(this);
+        root.addView(spinnerMode);
+
+        // Input Field
+        TextView inputLabel = new TextView(this);
+        inputLabel.setText("المدخل (اسم / رقم / Base64):");
+        inputLabel.setTextSize(16);
+        inputLabel.setPadding(0, 16, 0, 8);
+        root.addView(inputLabel);
+
+        inputField = new EditText(this);
+        inputField.setHint("أدخل القيمة هنا...");
+        inputField.setMinLines(1);
+        inputField.setMaxLines(3);
+        root.addView(inputField);
+
+        // Execute Button
+        btnExecute = new Button(this);
+        btnExecute.setText("تنفيذ");
+        btnExecute.setPadding(0, 24, 0, 24);
+        LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        btnParams.setMargins(0, 24, 0, 24);
+        btnExecute.setLayoutParams(btnParams);
+        root.addView(btnExecute);
+
+        // Status
+        statusView = new TextView(this);
+        statusView.setText("جاهز");
+        statusView.setTextSize(14);
+        statusView.setPadding(0, 0, 0, 8);
+        root.addView(statusView);
+
+        // Output
+        TextView outputLabel = new TextView(this);
+        outputLabel.setText("الناتج:");
+        outputLabel.setTextSize(16);
+        outputLabel.setPadding(0, 8, 0, 8);
+        root.addView(outputLabel);
+
+        outputView = new TextView(this);
+        outputView.setTextSize(14);
+        outputView.setBackgroundColor(0xFF1E1E1E);
+        outputView.setTextColor(0xFFE0E0E0);
+        outputView.setPadding(16, 16, 16, 16);
         outputView.setMovementMethod(new ScrollingMovementMethod());
+        LinearLayout.LayoutParams outParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                400);
+        outParams.weight = 1;
+        outputView.setLayoutParams(outParams);
+        root.addView(outputView);
+
+        setContentView(scrollView);
     }
 
     private void setupSpinner() {
@@ -226,7 +303,6 @@ public class Main extends Activity {
         } else if ("basic".equals(authType)) {
             conn.setRequestProperty("Authorization", "Basic " + BASIC_AUTH_B64);
         } else if ("dual".equals(authType)) {
-            // Can't set duplicate headers with HttpURLConnection easily
             conn.setRequestProperty("Authorization", "Bearer " + bearerToken);
             conn.addRequestProperty("Authorization", "Basic " + BASIC_AUTH_B64);
         }
@@ -279,7 +355,7 @@ public class Main extends Activity {
     }
 
     private String performSearch(String kind, String value) throws Exception {
-        String now = java.text.DateFormat.getDateTimeInstance().format(new java.util.Date());
+        String now = DateFormat.getDateTimeInstance().format(new java.util.Date());
         String sessionToken = UUID.randomUUID().toString();
         String requestToken = UUID.randomUUID().toString();
 
