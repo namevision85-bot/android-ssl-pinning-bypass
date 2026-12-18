@@ -171,8 +171,31 @@ public class Main extends Activity {
             "طلب التهيئة (Initialization)",
             "إعادة إرسال الطلب الملتقط"
         };
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, modes);
+        // Custom adapter without system resources
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, 0, modes) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView tv = (TextView) super.getView(position, convertView, parent);
+                if (tv == null) {
+                    tv = new TextView(getContext());
+                }
+                tv.setText(modes[position]);
+                tv.setTextSize(16);
+                tv.setPadding(24, 16, 24, 16);
+                tv.setGravity(Gravity.CENTER_VERTICAL);
+                return tv;
+            }
+
+            @Override
+            public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                TextView tv = new TextView(getContext());
+                tv.setText(modes[position]);
+                tv.setTextSize(16);
+                tv.setPadding(24, 16, 24, 16);
+                tv.setGravity(Gravity.CENTER_VERTICAL);
+                return tv;
+            }
+        };
         spinnerMode.setAdapter(adapter);
     }
 
