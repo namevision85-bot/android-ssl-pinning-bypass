@@ -65,6 +65,7 @@ public class Main extends Activity {
     private String directoryPrefix = DIRECTORY_API_PREFIX;
     private String searchNamePath = "searchbyname";
     private String searchNumberPath = "searchbynumber";
+    private boolean initialized = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,7 +77,6 @@ public class Main extends Activity {
     }
 
     private void buildUI() {
-        // Root ScrollView
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
 
@@ -88,7 +88,6 @@ public class Main extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         scrollView.addView(root);
 
-        // Title
         TextView title = new TextView(this);
         title.setText("Yembook Simulator");
         title.setTextSize(24);
@@ -96,7 +95,6 @@ public class Main extends Activity {
         title.setPadding(0, 0, 0, 32);
         root.addView(title);
 
-        // Mode Spinner
         TextView modeLabel = new TextView(this);
         modeLabel.setText("اختر العملية:");
         modeLabel.setTextSize(16);
@@ -106,7 +104,6 @@ public class Main extends Activity {
         spinnerMode = new Spinner(this);
         root.addView(spinnerMode);
 
-        // Input Field
         TextView inputLabel = new TextView(this);
         inputLabel.setText("المدخل (اسم / رقم / Base64):");
         inputLabel.setTextSize(16);
@@ -119,7 +116,6 @@ public class Main extends Activity {
         inputField.setMaxLines(3);
         root.addView(inputField);
 
-        // Execute Button
         btnExecute = new Button(this);
         btnExecute.setText("تنفيذ");
         btnExecute.setPadding(0, 24, 0, 24);
@@ -130,14 +126,12 @@ public class Main extends Activity {
         btnExecute.setLayoutParams(btnParams);
         root.addView(btnExecute);
 
-        // Status
         statusView = new TextView(this);
         statusView.setText("جاهز");
         statusView.setTextSize(14);
         statusView.setPadding(0, 0, 0, 8);
         root.addView(statusView);
 
-        // Output
         TextView outputLabel = new TextView(this);
         outputLabel.setText("الناتج:");
         outputLabel.setTextSize(16);
@@ -163,14 +157,13 @@ public class Main extends Activity {
     private void setupSpinner() {
         String[] modes = {
             "بحث بالاسم",
-            "بحث برقم الهاتف",
+            "بحث برقم الهاتف (المسار الملتقط)",
             "سحب الإعدادات (Telegram/GitHub)",
             "فك تشفير Base64 (AES ثم XOR)",
             "اختبار تشفير (AES/XOR round-trip)",
             "طلب التهيئة (Initialization)",
-            "إعادة إرسال الطلب الملتقط"
+            "إعادة إرسال الطلب الملتقط بالكامل"
         };
-        // Custom adapter without system resources
         ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, 0, modes) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
@@ -333,14 +326,122 @@ public class Main extends Activity {
 
     private String searchByName(String name) throws Exception {
         if (name.isEmpty()) return "أدخل اسماً للبحث";
-        if (serverPublicKey.equals("0")) runInitialization();
+        ensureInitialized();
         return performSearch("name", name);
     }
 
-    private String searchByNumber(String number) throws Exception {
+    private String searchByNumberCaptured(String number) throws Exception {
         if (number.isEmpty()) return "أدخل رقم هاتف للبحث";
-        if (serverPublicKey.equals("0")) runInitialization();
-        return performSearch("number", number);
+        ensureInitialized();
+
+        // Use the exact captured request format
+        StringBuilder json = new StringBuilder();
+        json.append("{");
+        appendJson(json, "Account_Token", "");
+        appendJson(json, "Advertising_ID", "");
+        appendJson(json, "Android_ID", ANDROID_ID);
+        appendJson(json, "Api_Public_Key_Enc", "0");
+        appendJson(json, "Api_Version_Code", "1");
+        appendJson(json, "App_ID", "2");
+        appendJson(json, "App_Install_Date", "1797547532519");
+        appendJson(json, "App_Internal_Version_Code", "4");
+        appendJson(json, "App_Is_Clone", "false");
+        appendJson(json, "App_Name", "يمن فون بوك");
+        appendJson(json, "App_PackageName", PACKAGE_NAME);
+        appendJson(json, "App_Token", "YEWRTjH6MT7X0kY5F9");
+        appendJson(json, "App_VersionCode", VERSION_CODE);
+        appendJson(json, "App_VersionName", VERSION_NAME);
+        appendJson(json, "BASE_OS", "");
+        appendJson(json, "BOARD", "msmnile");
+        appendJson(json, "BOOTLOADER", "N976VVRU7HVG4");
+        appendJson(json, "BRAND", "samsung");
+        appendJson(json, "BuildID", "SP1A.210812.016");
+        appendJson(json, "BuildTYPE", "user");
+        appendJson(json, "Client_Access_Token", "");
+        appendJson(json, "Client_Public_Key_Enc", "0");
+        appendJson(json, "DEVICE", "d2xq");
+        appendJson(json, "DISPLAY", "SP1A.210812.016.N976VVRU7HVG4");
+        appendJson(json, "Date", "2026-12-18 11:27:53");
+        appendJson(json, "DevcieUSER", "dpi");
+        appendJson(json, "Device_Battery_Level", "88");
+        appendJson(json, "Device_ID", ANDROID_ID);
+        appendJson(json, "Device_Manufacturer", "samsung");
+        appendJson(json, "Device_Model", "SM-N976V");
+        appendJson(json, "Device_Name", "d2xq");
+        appendJson(json, "Device_Token", "66");
+        appendJson(json, "Device_Unique_ID", "SE40A38BD8ECA7133E553FE7C42BF932818A4714FD8FDE66D949EDF44BF094F7CY");
+        appendJson(json, "FINGERPRINT", "samsung/d2xqvzw/d2xq:12/SP1A.210812.016/N976VVRU7HVG4:user/release-keys");
+        appendJson(json, "First_Open_App_Date", "2026-12-18 11:27:53");
+        appendJson(json, "HARDWARE", "qcom");
+        appendJson(json, "HOST", "SWDK3804");
+        appendJson(json, "LanguageInfo", languageInfoJson());
+        appendJson(json, "NumberOf_Openings_App", "1");
+        appendJson(json, "PREVIEW_SDK_INT", "31");
+        appendJson(json, "PRODUCT", "d2xqvzw");
+        appendJson(json, "Request_Token", "500ca663-a61a-416b-ba23-8027f22de808");
+        appendJson(json, "SDK_NUMBER", "31");
+        appendJson(json, "SECURITY_PATCH", "2022-07-01");
+        appendJson(json, "SUPPORTED_ABIS", "");
+        appendJson(json, "S_User_Phone_KeyNumber", "");
+        appendJson(json, "S_User_Phone_Number", "");
+        appendJson(json, "Screen_Height", "2400");
+        appendJson(json, "Screen_Width", "1080");
+        appendJson(json, "Server_Access_Token", "");
+        appendJson(json, "Server_Client_Access_Token", "");
+        appendJson(json, "Session_Date", "2026-12-18 11:27:53");
+        appendJson(json, "Session_Last_Date", "2026-12-18 06:27:45");
+        appendJson(json, "Session_Token", "9fe41e5a-311f-4fd4-a197-65896d7413e7");
+        appendJson(json, "TAGS", "release-keys");
+        appendJson(json, "UNKNOWN", "unknown");
+        appendJson(json, "User_Country_Name", "");
+        appendJson(json, "User_Email", "");
+        appendJson(json, "User_ID", "0");
+        appendJson(json, "User_Pass", "");
+        appendJson(json, "User_Phone_KeyNumber", "");
+        appendJson(json, "User_Phone_Number", "");
+        appendJson(json, "VERSIONCODENAME", "REL");
+        appendJson(json, "VERSIONINCREMENTAL", "N976VVRU7HVG4");
+        appendJson(json, "VERSION_RELEASE", "12");
+        appendJson(json, "Contact_KeyNumber", "967");
+        appendJson(json, "Contact_Number", number, false);
+        json.append("}");
+
+        String plain = json.toString();
+        log("طلب البحث الملتقط: " + plain.substring(0, Math.min(200, plain.length())) + "...");
+
+        // Encrypt with server public key (or default if not initialized)
+        String bodyKey = serverPublicKey.equals("0") ? AES_KEY : serverPublicKey;
+        String encrypted = aesEncrypt(plain, bodyKey);
+
+        // Use the EXACT captured endpoint
+        String url = "https://api.tehetherhdvs-hh.space/YpDirectory/DirectoryV1.Dll/api/searchforcontactbynumber";
+
+        // Try with captured auth: bearer YEWRTjH6MT7X0kY5F9
+        String[] auths = {
+            "bearer:YEWRTjH6MT7X0kY5F9",
+            "bearer:" + serverPublicKey,
+            "basic"
+        };
+
+        for (String auth : auths) {
+            String authType = auth.split(":")[0];
+            String token = auth.contains(":") ? auth.split(":", 2)[1] : "";
+            try {
+                log("محاولة: " + url + " | auth=" + auth + " | key=" + bodyKey);
+                String resp = httpPost(url, encrypted, authType, token);
+                String decrypted = tryDecryptResponse(resp);
+                if (decrypted != null) {
+                    return "نجح!\nالعنوان: " + url + "\nauth: " + auth + "\nالمفتاح: " + bodyKey + "\nالرد: " + decrypted;
+                }
+                if (resp != null && !resp.isEmpty() && !resp.startsWith("<")) {
+                    return "رد غير مشفر:\nالعنوان: " + url + "\nauth: " + auth + "\nالكود: 200\nالرد: " + resp.substring(0, Math.min(500, resp.length()));
+                }
+            } catch (Exception e) {
+                log("فشل: " + e.getMessage());
+            }
+            Thread.sleep(1000);
+        }
+        return "فشلت جميع المحاولات للمسار الملتقط";
     }
 
     private String performSearch(String kind, String value) throws Exception {
@@ -425,7 +526,7 @@ public class Main extends Activity {
         json.append("}");
 
         String plain = json.toString();
-        log("طلب " + kind + ": " + plain.substring(0, Math.min(200, plain.length())) + "...");
+        log("طلب " + kind + " (مبني): " + plain.substring(0, Math.min(200, plain.length())) + "...");
 
         String bodyKey = serverPublicKey.equals("0") ? AES_KEY : serverPublicKey;
         String encrypted = aesEncrypt(plain, bodyKey);
@@ -438,14 +539,14 @@ public class Main extends Activity {
                 String authType = auth.split(":")[0];
                 String token = auth.contains(":") ? auth.split(":", 2)[1] : "";
                 try {
-                    log("محاولة: " + url + " | auth=" + auth);
+                    log("محاولة: " + url + " | auth=" + auth + " | key=" + bodyKey);
                     String resp = httpPost(url, encrypted, authType, token);
                     String decrypted = tryDecryptResponse(resp);
                     if (decrypted != null) {
-                        return "نجح!\nالعنوان: " + url + "\nauth: " + auth + "\nالرد: " + decrypted;
+                        return "نجح!\nالعنوان: " + url + "\nauth: " + auth + "\nالمفتاح: " + bodyKey + "\nالرد: " + decrypted;
                     }
                     if (resp != null && !resp.isEmpty() && !resp.startsWith("<")) {
-                        return "رد غير مشفر:\nالعنوان: " + url + "\nالكود: 200\nالرد: " + resp.substring(0, Math.min(500, resp.length()));
+                        return "رد غير مشفر:\nالعنوان: " + url + "\nauth: " + auth + "\nالكود: 200\nالرد: " + resp.substring(0, Math.min(500, resp.length()));
                     }
                 } catch (Exception e) {
                     log("فشل: " + e.getMessage());
@@ -453,19 +554,17 @@ public class Main extends Activity {
                 Thread.sleep(1000);
             }
         }
-        return "فشلت جميع المحاولات";
+        return "فشلت جميع المحاولات للمسار المبني";
     }
 
     private List<String> buildTargetUrls(String kind) {
         List<String> urls = new ArrayList<>();
         String path = "name".equals(kind) ? searchNamePath : searchNumberPath;
-        // Build URL without double slashes
         String base = directoryDomain.endsWith("/") ? directoryDomain.substring(0, directoryDomain.length() - 1) : directoryDomain;
         String prefix = directoryPrefix.startsWith("/") ? directoryPrefix.substring(1) : directoryPrefix;
         String fullPath = base + "/" + prefix + "/" + path;
         urls.add(fullPath);
 
-        // Fallbacks - also without double slashes
         urls.add("https://api.tehetherhdvs-hh.space/YpDirectory/DirectoryV1.Dll/api/" + path);
         urls.add("http://api.tehetherhdvs-hh.space/YpDirectory/DirectoryV1.Dll/api/" + path);
         urls.add("https://www.lightsoftapps.xyz/YpDirectory/DirectoryV1.Dll/api/" + path);
@@ -487,6 +586,13 @@ public class Main extends Activity {
 
     private String escapeJson(String s) {
         return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");
+    }
+
+    private void ensureInitialized() throws Exception {
+        if (initialized) return;
+        String result = runInitialization();
+        log("نتيجة التهيئة: " + result);
+        initialized = true;
     }
 
     private String fetchConfig() throws Exception {
@@ -582,7 +688,7 @@ public class Main extends Activity {
     }
 
     private String runInitialization() throws Exception {
-        log("إرسال طلب التهيئة...");
+        log("=== بدء التهيئة ===");
 
         StringBuilder json = new StringBuilder();
         json.append("{");
@@ -595,7 +701,6 @@ public class Main extends Activity {
         appendJson(json, "Last_Notification_Public_ID", "0");
         appendJson(json, "User_Phone_Number_Record_Count", "0");
 
-        // MainRequestData fields
         appendJson(json, "Android_ID", ANDROID_ID);
         appendJson(json, "Device_ID", ANDROID_ID);
         appendJson(json, "Device_Unique_ID", ANDROID_ID);
@@ -621,21 +726,37 @@ public class Main extends Activity {
         json.append("}");
 
         String plain = json.toString();
+        log("طلب التهيئة: " + plain);
+
         String encrypted = aesEncrypt(plain);
 
         String url = directoryDomain + "/YpGateway/GatewayV1.Dll/api/initialization";
+        log("عنوان التهيئة: " + url);
+
         String resp = httpPost(url, encrypted, "basic", "");
+        log("رد التهيئة الخام (طول " + resp.length() + "): " + resp.substring(0, Math.min(500, resp.length())));
+
         String decrypted = tryDecryptResponse(resp);
 
         if (decrypted != null) {
+            log("رد التهيئة مفكوك: " + decrypted);
             parseInitResponse(decrypted);
             return "تهيئة ناجحة!\nالمفتاح العام: " + serverPublicKey +
                     "\nنطاق الدليل: " + directoryDomain +
                     "\nمسار البحث بالاسم: " + searchNamePath +
                     "\nمسار البحث بالرقم: " + searchNumberPath +
                     "\n\nالرد الكامل:\n" + decrypted;
+        } else {
+            log("فشل فك تشفير رد التهيئة، محاولة التحليل ك JSON مباشر...");
+            try {
+                parseInitResponse(resp);
+                return "تهيئة (رد غير مشفر):\nالمفتاح العام: " + serverPublicKey +
+                        "\nنطاق الدليل: " + directoryDomain +
+                        "\nالرد الخام:\n" + resp;
+            } catch (Exception e) {
+                return "فشلت التهيئة تماماً. الرد الخام:\n" + resp;
+            }
         }
-        return "فشلت التهيئة. الرد الخام:\n" + resp;
     }
 
     private void parseInitResponse(String jsonStr) {
@@ -645,15 +766,26 @@ public class Main extends Activity {
             org.json.JSONObject link = jo.optJSONObject("Api_Link_Info");
             if (api != null && api.has("Server_Public_Key_Enc")) {
                 serverPublicKey = api.getString("Server_Public_Key_Enc");
+                log("تم استخراج Server_Public_Key_Enc: " + serverPublicKey);
             }
             if (link != null) {
-                if (link.has("Directory_Domain")) directoryDomain = link.getString("Directory_Domain");
+                if (link.has("Directory_Domain")) {
+                    directoryDomain = link.getString("Directory_Domain");
+                    log("تم استخراج Directory_Domain: " + directoryDomain);
+                }
                 if (link.has("Directory_Caller_Path")) {
                     String p = link.getString("Directory_Caller_Path");
                     directoryPrefix = p.replace("/", "");
+                    log("تم استخراج Directory_Caller_Path: " + directoryPrefix);
                 }
-                if (link.has("SearchByName_Path")) searchNamePath = link.getString("SearchByName_Path");
-                if (link.has("SearchByNumber_Path")) searchNumberPath = link.getString("SearchByNumber_Path");
+                if (link.has("SearchByName_Path")) {
+                    searchNamePath = link.getString("SearchByName_Path");
+                    log("تم استخراج SearchByName_Path: " + searchNamePath);
+                }
+                if (link.has("SearchByNumber_Path")) {
+                    searchNumberPath = link.getString("SearchByNumber_Path");
+                    log("تم استخراج SearchByNumber_Path: " + searchNumberPath);
+                }
             }
         } catch (Exception e) {
             log("فشل تحليل رد التهيئة: " + e.getMessage());
@@ -661,7 +793,7 @@ public class Main extends Activity {
     }
 
     private String replayCapturedRequest() throws Exception {
-        if (serverPublicKey.equals("0")) runInitialization();
+        ensureInitialized();
 
         StringBuilder json = new StringBuilder();
         json.append("{");
@@ -742,7 +874,7 @@ public class Main extends Activity {
         String decrypted = tryDecryptResponse(resp);
 
         return "كود الاستجابة: 200\nالعنوان: " + url +
-                "\nالمفتاح المستخدم: server_public_key\n" +
+                "\nالمفتاح المستخدم: server_public_key (" + serverPublicKey + ")\n" +
                 (decrypted != null ? "\nالرد مفكوك:\n" + decrypted : "\nالرد الخام:\n" + resp);
     }
 
@@ -754,7 +886,6 @@ public class Main extends Activity {
 
     private void appendOutput(String text) {
         outputView.append(text + "\n");
-        // Auto scroll
         outputView.post(() -> {
             int scrollAmount = outputView.getLayout().getLineTop(outputView.getLineCount()) - outputView.getHeight();
             if (scrollAmount > 0) outputView.scrollTo(0, scrollAmount);
@@ -777,7 +908,7 @@ public class Main extends Activity {
             try {
                 switch (mode) {
                     case 0: return searchByName(input);
-                    case 1: return searchByNumber(input);
+                    case 1: return searchByNumberCaptured(input);
                     case 2: return fetchConfig();
                     case 3: return decryptBlob(input);
                     case 4: return cryptoSelfTest();
