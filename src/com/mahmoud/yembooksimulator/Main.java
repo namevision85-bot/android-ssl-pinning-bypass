@@ -37,7 +37,7 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-public class Main extends Activity {
+public class MainActivity extends AppCompatActivity {
 
     // UI Elements
     private Spinner spinnerMode;
@@ -175,10 +175,7 @@ public class Main extends Activity {
         ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, 0, modes) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
-                TextView tv = (TextView) super.getView(position, convertView, parent);
-                if (tv == null) {
-                    tv = new TextView(getContext());
-                }
+                TextView tv = new TextView(getContext());
                 tv.setText(modes[position]);
                 tv.setTextSize(16);
                 tv.setPadding(24, 16, 24, 16);
