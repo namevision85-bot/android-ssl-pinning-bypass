@@ -49,7 +49,7 @@ public class Main extends Activity {
     private static final String XOR_KEY = "Y3m3nPh0n3B00kS3cur1tyK3y2026!";
     private static final String AES_KEY = "6jH6MT7X0kY5F9G2P1r4wAiL8W3qA5sM";
     private static final String AES_IV = "rABzE3R9F5Y3T3H6";
-    private static final String DEFAULT_DOMAIN = "https://api.tehetherhdvs-hh.space/";
+    private static final String DEFAULT_DOMAIN = "https://api.tehetherhdvs-hh.space";
     private static final String TELEGRAM_BOT_TOKEN = "8926618365:AAF_0fNmZWId2-He1Y4_qsoCRLcnn1IJq5w";
     private static final String GITHUB_CONFIG_URL = "https://raw.githubusercontent.com/lightsoftye/yemenphonebook/refs/heads/main/config.json";
     private static final String BASIC_AUTH_B64 = "WWVtZW46QjA3NjI4MTE3"; // Yemen:B07628117
@@ -57,7 +57,7 @@ public class Main extends Activity {
     private static final String VERSION_CODE = "44";
     private static final String VERSION_NAME = "1.3.1";
     private static final String ANDROID_ID = "7c7d90800852aa4b";
-    private static final String DIRECTORY_API_PREFIX = "/YpDirectory/DirectoryV1.Dll/api/";
+    private static final String DIRECTORY_API_PREFIX = "YpDirectory/DirectoryV1.Dll/api";
 
     // Runtime state
     private String serverPublicKey = "0";
@@ -459,12 +459,13 @@ public class Main extends Activity {
     private List<String> buildTargetUrls(String kind) {
         List<String> urls = new ArrayList<>();
         String path = "name".equals(kind) ? searchNamePath : searchNumberPath;
-        String base = directoryDomain.endsWith("/") ? directoryDomain : directoryDomain + "/";
-        String prefix = directoryPrefix.startsWith("/") ? directoryPrefix : "/" + directoryPrefix;
-        if (prefix.endsWith("/")) prefix = prefix.substring(0, prefix.length() - 1);
-        urls.add(base + prefix + "/" + path);
+        // Build URL without double slashes
+        String base = directoryDomain.endsWith("/") ? directoryDomain.substring(0, directoryDomain.length() - 1) : directoryDomain;
+        String prefix = directoryPrefix.startsWith("/") ? directoryPrefix.substring(1) : directoryPrefix;
+        String fullPath = base + "/" + prefix + "/" + path;
+        urls.add(fullPath);
 
-        // Fallbacks
+        // Fallbacks - also without double slashes
         urls.add("https://api.tehetherhdvs-hh.space/YpDirectory/DirectoryV1.Dll/api/" + path);
         urls.add("http://api.tehetherhdvs-hh.space/YpDirectory/DirectoryV1.Dll/api/" + path);
         urls.add("https://www.lightsoftapps.xyz/YpDirectory/DirectoryV1.Dll/api/" + path);
@@ -622,7 +623,7 @@ public class Main extends Activity {
         String plain = json.toString();
         String encrypted = aesEncrypt(plain);
 
-        String url = directoryDomain + "YpGateway/GatewayV1.Dll/api/initialization";
+        String url = directoryDomain + "/YpGateway/GatewayV1.Dll/api/initialization";
         String resp = httpPost(url, encrypted, "basic", "");
         String decrypted = tryDecryptResponse(resp);
 
@@ -649,7 +650,7 @@ public class Main extends Activity {
                 if (link.has("Directory_Domain")) directoryDomain = link.getString("Directory_Domain");
                 if (link.has("Directory_Caller_Path")) {
                     String p = link.getString("Directory_Caller_Path");
-                    directoryPrefix = "/" + p.replace("/", "") + "/";
+                    directoryPrefix = p.replace("/", "");
                 }
                 if (link.has("SearchByName_Path")) searchNamePath = link.getString("SearchByName_Path");
                 if (link.has("SearchByNumber_Path")) searchNumberPath = link.getString("SearchByNumber_Path");
