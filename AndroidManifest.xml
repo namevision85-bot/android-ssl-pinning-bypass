@@ -5,7 +5,8 @@
     <application android:label="Yembook Simulator"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:hardwareAccelerated="true"
-        android:allowBackup="false">
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true">
         <activity android:name=".Main"
             android:exported="true"
             android:screenOrientation="portrait"
